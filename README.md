@@ -37,7 +37,7 @@ No painel do projeto na Vercel → **Settings → Environment Variables**, adici
 
 | Nome | Valor |
 |---|---|
-| `DASHBOARD_PASSWORD` | `validlife2026` |
+| `DASHBOARD_PASSWORD` | `XcwsWTJ6ia4NYQfPMRC5LQ` |
 | `DASHBOARD_N8N_KEY` | `e80c309d97e6cdfea365b619db5e35b3c15bb53a3947a2a004279b93147f0380` |
 
 (Essas foram as duas chaves que geramos durante a conversa. Se quiser trocar
