@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Academia Life — Painel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f4f5fa;
+    --surface: #ffffff;
+    --border: #edeef4;
+    --text: #1f2430;
+    --muted: #9295a5;
+    --indigo: #4c6fff;
+    --indigo-tint: #eaefff;
+    --amber: #f5a623;
+    --amber-tint: #fff4e0;
+    --purple: #8b5cf6;
+    --purple-tint: #f2ecfe;
+    --teal: #14b8a6;
+    --teal-tint: #e2faf6;
+    --good: #16a34a;
+    --good-bg: #dcfce7;
+    --bad: #dc2626;
+    --bad-bg: #fee2e2;
+    --radius: 18px;
+    --shadow: 0 4px 24px rgba(31, 36, 48, 0.05);
+  }
+
+  * { box-sizing: border-box; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #gate {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg); z-index: 100;
+  }
+
+  .gate-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 40px 36px;
+    width: 100%; max-width: 360px; text-align: center;
+  }
+
+  .gate-logo {
+    width: 52px; height: 52px; border-radius: 14px;
+    background: var(--indigo); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 18px; margin: 0 auto 18px;
+  }
+
+  .gate-mark { font-weight: 700; font-size: 19px; margin-bottom: 2px; }
+  .gate-sub { color: var(--muted); font-size: 13px; margin-bottom: 26px; }
+
+  #gate input {
+    width: 100%; background: #f8f9fc; border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; color: var(--text);
+    font-size: 15px; font-family: inherit; margin-bottom: 14px;
+  }
+
+  #gate input:focus { outline: 2px solid var(--indigo); outline-offset: 1px; }
+
+  #gate button {
+    width: 100%; background: var(--indigo); color: #fff; border: none;
+    border-radius: 10px; padding: 12px; font-weight: 700; font-size: 14px;
+    cursor: pointer; font-family: 'Inter', sans-serif;
+  }
+
+  #gate button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+  #gate-error { color: var(--bad); font-size: 13px; margin-top: 12px; min-height: 16px; }
+
+  #dashboard { display: none; max-width: 1180px; margin: 0 auto; padding: 32px 20px 60px; }
+
+  header.top {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 26px; flex-wrap: wrap; gap: 12px;
+  }
+
+  .title { font-size: 22px; font-weight: 800; }
+  .subtitle { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--purple); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px;
+  }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 900px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+
+  .kpi { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 18px 16px; }
+  .kpi-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+
+  .icon-badge {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .icon-badge svg { width: 18px; height: 18px; }
+
+  .kpi-label { font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 6px; }
+  .kpi-value { font-size: 26px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700;
+    padding: 3px 8px; border-radius: 20px; margin-top: 8px;
+  }
+  .pill.up { background: var(--good-bg); color: var(--good); }
+  .pill.down { background: var(--bad-bg); color: var(--bad); }
+  .pill.flat { background: #f1f2f7; color: var(--muted); }
+
+  .kpi-donut { display: flex; align-items: center; gap: 14px; }
+  .kpi-donut .mini-chart { width: 56px; height: 56px; flex-shrink: 0; }
+  .kpi-donut-legend { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
+  .kpi-donut-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+  .grid-main { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 900px) { .grid-main { grid-template-columns: 1fr; } }
+
+  .card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 22px 22px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .card-title { font-size: 14px; font-weight: 700; }
+
+  .toggle { display: flex; background: #f1f2f7; border-radius: 8px; padding: 3px; }
+  .toggle button {
+    background: transparent; border: none; color: var(--muted); font-size: 11px; font-weight: 700;
+    padding: 6px 11px; border-radius: 6px; cursor: pointer; font-family: inherit;
+  }
+  .toggle button.active { background: #fff; color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+  .chart-wrap { position: relative; height: 220px; }
+  .side-stack { display: flex; flex-direction: column; gap: 16px; }
+
+  .mini-stat { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 20px; }
+  .mini-stat-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .mini-stat-label { font-size: 12px; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .mini-stat-value { font-size: 22px; font-weight: 800; }
+  .mini-stat-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  .list-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .list-row:last-child { border-bottom: none; }
+  .list-left { display: flex; align-items: center; gap: 10px; }
+
+  .avatar-sm {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--indigo-tint); color: var(--indigo);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 12px; flex-shrink: 0;
+  }
+
+  .list-name { font-size: 13px; font-weight: 600; }
+  .list-sub { color: var(--muted); font-size: 11px; margin-top: 1px; }
+
+  .status-pill { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+  .status-pill.bad { background: var(--bad-bg); color: var(--bad); }
+  .status-pill.good { background: var(--good-bg); color: var(--good); }
+
+  .list-value { font-weight: 800; font-size: 13px; text-align: right; }
+  .empty-state { color: var(--muted); font-size: 13px; text-align: center; padding: 26px 0; }
+</style>
+</head>
+<body>
+
+  <div id="gate">
+    <div class="gate-card">
+      <div class="gate-logo">AL</div>
+      <div class="gate-mark">Academia Life</div>
+      <div class="gate-sub">Painel de gestão</div>
+      <input type="password" id="password-input" placeholder="Senha de acesso" autocomplete="off" />
+      <button id="password-submit">Entrar</button>
+      <div id="gate-error"></div>
+    </div>
+  </div>
+
+  <div id="dashboard">
+    <header class="top">
+      <div>
+        <div class="title">Painel — Academia Life</div>
+        <div class="subtitle" id="updated-at"></div>
+      </div>
+      <div class="avatar">AL</div>
+    </header>
+
+    <section class="kpi-row" id="kpis"></section>
+
+    <section class="grid-main">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Faturamento por mês</div>
+          <div class="toggle" data-toggle="faturamento">
+            <button data-months="6" class="active">6 meses</button>
+            <button data-months="12">12 meses</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-faturamento"></canvas></div>
+      </div>
+
+      <div class="side-stack">
+        <div class="mini-stat">
+          <div class="mini-stat-top">
+            <div class="mini-stat-label">
+              <span class="icon-badge" style="background:var(--bad-bg);width:28px;height:28px;border-radius:8px">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" style="width:14px;height:14px"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+              </span>
+              Taxa de inadimplência
+            </div>
+          </div>
+          <div class="mini-stat-value" id="valor-inadimplencia">—</div>
+          <div class="mini-stat-sub">alunos atrasados / ativos</div>
+        </div>
+
+        <div class="mini-stat">
+          <div class="mini-stat-top">
+            <div class="mini-stat-label">
+              <span class="icon-badge" style="background:var(--amber-tint);width:28px;height:28px;border-radius:8px">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2" style="width:14px;height:14px"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg>
+              </span>
+              Pendências abertas
+            </div>
+          </div>
+          <div class="mini-stat-value" id="valor-pendencias">—</div>
+          <div class="mini-stat-sub">mensalidades aguardando pagamento</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom:16px">
+      <div class="card-head">
+        <div class="card-title">Evolução de alunos ativos</div>
+        <div class="toggle" data-toggle="alunos">
+          <button data-months="6" class="active">6 meses</button>
+          <button data-months="12">12 meses</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-alunos"></canvas></div>
+    </section>
+
+    <section class="grid-main">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Inadimplentes</div></div>
+        <div id="lista-inadimplentes"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Pagamentos recentes</div></div>
+        <div id="lista-pagamentos"></div>
+      </div>
+    </section>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  var dadosCompletos = null;
+  var charts = {};
+
+  var gate = document.getElementById('gate');
+  var dashboard = document.getElementById('dashboard');
+  var passwordInput = document.getElementById('password-input');
+  var passwordSubmit = document.getElementById('password-submit');
+  var gateError = document.getElementById('gate-error');
+
+  passwordSubmit.addEventListener('click', tentarEntrar);
+  passwordInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') tentarEntrar(); });
+
+  function tentarEntrar() {
+    var senha = passwordInput.value.trim();
+    if (!senha) return;
+    gateError.textContent = '';
+    passwordSubmit.disabled = true;
+    passwordSubmit.textContent = 'Entrando...';
+
+    fetch('/api/dashboard', { headers: { 'x-page-password': senha } })
+      .then(function (res) {
+        if (res.status === 401) throw new Error('SENHA_INCORRETA');
+        if (!res.ok) throw new Error('ERRO_SERVIDOR');
+        return res.json();
+      })
+      .then(function (dados) {
+        dadosCompletos = dados;
+        gate.style.display = 'none';
+        dashboard.style.display = 'block';
+        renderizarTudo(dados);
+      })
+      .catch(function (err) {
+        passwordSubmit.disabled = false;
+        passwordSubmit.textContent = 'Entrar';
+        gateError.textContent = err.message === 'SENHA_INCORRETA'
+          ? 'Senha incorreta. Tenta de novo.'
+          : 'Não consegui buscar os dados. Tenta de novo em instantes.';
+      });
+  }
+
+  function formatarMoeda(valor) {
+    return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  }
+
+  function formatarMes(mesStr) {
+    var p = mesStr.split('-');
+    var nomes = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+    return nomes[parseInt(p[1], 10) - 1] + '/' + p[0].slice(2);
+  }
+
+  function calcularDelta(atual, anterior) {
+    if (!anterior || anterior === 0) return { texto: '—', classe: 'flat' };
+    var pct = ((atual - anterior) / anterior) * 100;
+    var seta = pct > 0 ? '↑' : (pct < 0 ? '↓' : '—');
+    var classe = pct > 0 ? 'up' : (pct < 0 ? 'down' : 'flat');
+    return { texto: seta + ' ' + Math.abs(pct).toFixed(1) + '%', classe: classe };
+  }
+
+  var ICONS = {
+    cifrao: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+    pessoas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
+  };
+
+  function renderizarTudo(dados) {
+    document.getElementById('updated-at').textContent = 'Atualizado em ' + new Date().toLocaleString('pt-BR');
+
+    renderizarKPIs(dados);
+    renderizarFaturamento(dados, 6);
+    renderizarAlunos(dados, 6);
+    renderizarListaInadimplentes(dados);
+    renderizarListaPagamentos(dados);
+
+    document.getElementById('valor-inadimplencia').textContent = (dados.taxa_inadimplencia ?? 0) + '%';
+    document.getElementById('valor-pendencias').textContent = dados.pendencias_abertas ?? 0;
+  }
+
+  function renderizarKPIs(dados) {
+    var deltaFaturamento = calcularDelta(dados.faturamento_mes_atual, dados.faturamento_mes_anterior);
+    var container = document.getElementById('kpis');
+    container.innerHTML = '';
+
+    container.appendChild(criarKpiNumero(
+      'cifrao', 'var(--indigo)', 'var(--indigo-tint)',
+      'Faturamento do mês', formatarMoeda(dados.faturamento_mes_atual), deltaFaturamento
+    ));
+
+    container.appendChild(criarKpiNumero(
+      'pessoas', 'var(--purple)', 'var(--purple-tint)',
+      'Alunos ativos', String(dados.alunos_ativos ?? 0), null
+    ));
+
+    var d = dados.distribuicao_mes_atual || { pagos: 0, pendentes: 0, atrasados: 0 };
+    container.appendChild(criarKpiDonut(
+      'chart-mini-distribuicao', 'Status do mês',
+      [d.pagos, d.pendentes, d.atrasados],
+      ['#16a34a', '#f5a623', '#dc2626'],
+      [['Pagos', '#16a34a'], ['Pendentes', '#f5a623'], ['Atrasados', '#dc2626']]
+    ));
+
+    var f = dados.forma_pagamento_mes_atual || { pix_automatico: 0, cartao: 0, dinheiro: 0 };
+    container.appendChild(criarKpiDonut(
+      'chart-mini-forma', 'Forma de pagamento',
+      [f.pix_automatico, f.cartao, f.dinheiro],
+      ['#4c6fff', '#8b5cf6', '#14b8a6'],
+      [['PIX auto', '#4c6fff'], ['Cartão', '#8b5cf6'], ['Dinheiro', '#14b8a6']]
+    ));
+  }
+
+  function criarKpiNumero(iconKey, cor, tint, label, valor, delta) {
+    var el = document.createElement('div');
+    el.className = 'kpi';
+    var deltaHtml = delta ? '<div class="pill ' + delta.classe + '">' + delta.texto + '</div>' : '';
+    el.innerHTML =
+      '<div class="kpi-top"><span class="icon-badge" style="background:' + tint + ';color:' + cor + '">' + ICONS[iconKey] + '</span></div>' +
+      '<div class="kpi-label">' + label + '</div>' +
+      '<div class="kpi-value">' + valor + '</div>' +
+      deltaHtml;
+    return el;
+  }
+
+  function criarKpiDonut(canvasId, label, dados, cores, legenda) {
+    var el = document.createElement('div');
+    el.className = 'kpi';
+    el.innerHTML =
+      '<div class="kpi-label" style="margin-bottom:10px">' + label + '</div>' +
+      '<div class="kpi-donut">' +
+        '<div class="mini-chart"><canvas id="' + canvasId + '"></canvas></div>' +
+        '<div class="kpi-donut-legend">' +
+          legenda.map(function (l) { return '<span><span class="dot" style="background:' + l[1] + '"></span>' + l[0] + '</span>'; }).join('') +
+        '</div>' +
+      '</div>';
+
+    setTimeout(function () {
+      var ctx = document.getElementById(canvasId).getContext('2d');
+      if (charts[canvasId]) charts[canvasId].destroy();
+      charts[canvasId] = new Chart(ctx, {
+        type: 'doughnut',
+        data: { datasets: [{ data: dados, backgroundColor: cores, borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false }, tooltip: { enabled: true } } }
+      });
+    }, 0);
+
+    return el;
+  }
+
+  function getFatia(lista, meses) {
+    lista = lista || [];
+    return lista.slice(Math.max(0, lista.length - meses));
+  }
+
+  function baseChartOptions(formatY) {
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#9295a5', font: { family: 'Inter', size: 11 } } },
+        y: { grid: { color: '#f1f2f7' }, ticks: { color: '#9295a5', font: { family: 'Inter', size: 11 }, callback: function (v) { return formatY(v); } } }
+      }
+    };
+  }
+
+  function renderizarFaturamento(dados, meses) {
+    var fatia = getFatia(dados.faturamento_12_meses, meses);
+    var ctx = document.getElementById('chart-faturamento').getContext('2d');
+    if (charts.faturamento) charts.faturamento.destroy();
+    charts.faturamento = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: fatia.map(function (m) { return formatarMes(m.mes); }),
+        datasets: [{ data: fatia.map(function (m) { return Number(m.valor); }), backgroundColor: '#4c6fff', borderRadius: 6, maxBarThickness: 34 }]
+      },
+      options: baseChartOptions(formatarMoeda)
+    });
+  }
+
+  function renderizarAlunos(dados, meses) {
+    var fatia = getFatia(dados.evolucao_alunos_12_meses, meses);
+    var ctx = document.getElementById('chart-alunos').getContext('2d');
+    if (charts.alunos) charts.alunos.destroy();
+    charts.alunos = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: fatia.map(function (m) { return formatarMes(m.mes); }),
+        datasets: [{
+          data: fatia.map(function (m) { return Number(m.ativos); }),
+          borderColor: '#8b5cf6', backgroundColor: 'rgba(139,92,246,0.08)',
+          fill: true, tension: 0.35, pointRadius: 3, pointBackgroundColor: '#8b5cf6'
+        }]
+      },
+      options: baseChartOptions(function (v) { return v; })
+    });
+  }
+
+  function iniciais(nome) {
+    var partes = (nome || '').trim().split(/\s+/);
+    var a = partes[0] ? partes[0][0] : '';
+    var b = partes.length > 1 ? partes[partes.length - 1][0] : '';
+    return (a + b).toUpperCase();
+  }
+
+  function renderizarListaInadimplentes(dados) {
+    var lista = dados.inadimplentes || [];
+    var container = document.getElementById('lista-inadimplentes');
+    if (lista.length === 0) {
+      container.innerHTML = '<div class="empty-state">Nenhum aluno inadimplente no momento. 🎉</div>';
+      return;
+    }
+    container.innerHTML = lista.map(function (a) {
+      return '<div class="list-row">' +
+        '<div class="list-left">' +
+          '<div class="avatar-sm">' + iniciais(a.nome) + '</div>' +
+          '<div><div class="list-name">' + escapeHtml(a.nome) + '</div><div class="list-sub">' + a.dias_atraso + ' dias em atraso</div></div>' +
+        '</div>' +
+        '<div><span class="status-pill bad">' + formatarMoeda(a.valor) + '</span></div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderizarListaPagamentos(dados) {
+    var lista = dados.pagamentos_recentes || [];
+    var container = document.getElementById('lista-pagamentos');
+    if (lista.length === 0) {
+      container.innerHTML = '<div class="empty-state">Nenhum pagamento registrado ainda.</div>';
+      return;
+    }
+    var nomesForma = { pix_automatico: 'PIX automático', cartao: 'Cartão', dinheiro: 'Dinheiro' };
+    container.innerHTML = lista.map(function (p) {
+      var data = new Date(p.pago_em).toLocaleDateString('pt-BR');
+      var forma = nomesForma[p.forma_pagamento] || p.forma_pagamento || '—';
+      return '<div class="list-row">' +
+        '<div class="list-left">' +
+          '<div class="avatar-sm" style="background:var(--good-bg);color:var(--good)">' + iniciais(p.nome) + '</div>' +
+          '<div><div class="list-name">' + escapeHtml(p.nome) + '</div><div class="list-sub">' + data + ' · ' + forma + '</div></div>' +
+        '</div>' +
+        '<div class="list-value">' + formatarMoeda(p.valor) + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function escapeHtml(str) {
+    var div = document.createElement('div');
+    div.textContent = str == null ? '' : String(str);
+    return div.innerHTML;
+  }
+
+  document.querySelectorAll('.toggle').forEach(function (toggleEl) {
+    var tipo = toggleEl.getAttribute('data-toggle');
+    toggleEl.querySelectorAll('button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        toggleEl.querySelectorAll('button').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        var meses = parseInt(btn.getAttribute('data-months'), 10);
+        if (!dadosCompletos) return;
+        if (tipo === 'faturamento') renderizarFaturamento(dadosCompletos, meses);
+        if (tipo === 'alunos') renderizarAlunos(dadosCompletos, meses);
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
