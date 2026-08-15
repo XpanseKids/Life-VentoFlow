@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Academia Life — Painel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0e1416;
+    --surface: #161f23;
+    --surface-2: #1c2731;
+    --line: #2a353c;
+    --text: #f2efea;
+    --muted: #8b969d;
+    --good: #b4e33d;
+    --bad: #e63946;
+    --neutral-accent: #4fb0c6;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(180,227,61,0.05), transparent 40%),
+      radial-gradient(circle at 85% 10%, rgba(230,57,70,0.05), transparent 40%);
+    color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ---------- Tela de senha ---------- */
+  #gate {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    z-index: 100;
+  }
+
+  .gate-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 40px 36px;
+    width: 100%;
+    max-width: 360px;
+    text-align: center;
+  }
+
+  .gate-mark {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 28px;
+    letter-spacing: 0.02em;
+    margin-bottom: 4px;
+  }
+
+  .gate-mark span { color: var(--good); }
+
+  .gate-sub {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 28px;
+  }
+
+  #gate input {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-size: 15px;
+    font-family: inherit;
+    margin-bottom: 14px;
+  }
+
+  #gate input:focus {
+    outline: 2px solid var(--good);
+    outline-offset: 1px;
+  }
+
+  #gate button {
+    width: 100%;
+    background: var(--good);
+    color: #10160b;
+    border: none;
+    border-radius: 6px;
+    padding: 12px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+  }
+
+  #gate button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+  #gate-error {
+    color: var(--bad);
+    font-size: 13px;
+    margin-top: 12px;
+    min-height: 16px;
+  }
+
+  /* ---------- Layout do dashboard ---------- */
+  #dashboard { display: none; max-width: 1180px; margin: 0 auto; padding: 32px 20px 60px; }
+
+  header.top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .brand {
+    font-family: 'Oswald', sans-serif;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+
+  .brand span { color: var(--good); }
+
+  .updated {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  /* ---------- Scoreboard KPIs ---------- */
+  .scoreboard {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  @media (max-width: 800px) {
+    .scoreboard { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px 18px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kpi::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: repeating-linear-gradient(
+      0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 3px
+    );
+    pointer-events: none;
+  }
+
+  .kpi-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .kpi-value {
+    font-family: 'Oswald', sans-serif;
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kpi-delta {
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .kpi-delta.up { color: var(--good); }
+  .kpi-delta.down { color: var(--bad); }
+  .kpi-delta.flat { color: var(--muted); }
+
+  /* ---------- Cards genéricos ---------- */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  @media (max-width: 800px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px 20px 20px;
+  }
+
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .card-title {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .toggle {
+    display: flex;
+    background: var(--surface-2);
+    border-radius: 6px;
+    padding: 2px;
+    border: 1px solid var(--line);
+  }
+
+  .toggle button {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .toggle button.active {
+    background: var(--good);
+    color: #10160b;
+  }
+
+  .chart-wrap { position: relative; height: 220px; }
+  .chart-wrap.tall { height: 260px; }
+
+  /* ---------- Listas ---------- */
+  .list-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+  }
+
+  .list-row:last-child { border-bottom: none; }
+
+  .list-name { font-weight: 500; }
+  .list-sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+  .list-value { font-weight: 700; font-family: 'Oswald', sans-serif; font-size: 15px; }
+  .list-value.bad { color: var(--bad); }
+  .list-value.good { color: var(--good); }
+
+  .empty-state {
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+    padding: 24px 0;
+  }
+
+  #load-error {
+    display: none;
+    max-width: 480px;
+    margin: 80px auto;
+    text-align: center;
+    color: var(--bad);
+  }
+</style>
+</head>
+<body>
+
+  <!-- Tela de senha -->
+  <div id="gate">
+    <div class="gate-card">
+      <div class="gate-mark">Academia <span>Life</span></div>
+      <div class="gate-sub">Painel de gestão</div>
+      <input type="password" id="password-input" placeholder="Senha de acesso" autocomplete="off" />
+      <button id="password-submit">Entrar</button>
+      <div id="gate-error"></div>
+    </div>
+  </div>
+
+  <!-- Erro de carregamento -->
+  <div id="load-error"></div>
+
+  <!-- Dashboard -->
+  <div id="dashboard">
+    <header class="top">
+      <div class="brand">Academia <span>Life</span> — Painel</div>
+      <div class="updated" id="updated-at"></div>
+    </header>
+
+    <section class="scoreboard" id="kpis"></section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Faturamento por mês</div>
+          <div class="toggle" data-toggle="faturamento">
+            <button data-months="6" class="active">6 meses</button>
+            <button data-months="12">12 meses</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-faturamento"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Status do mês atual</div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-distribuicao"></canvas></div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Alunos ativos</div>
+          <div class="toggle" data-toggle="alunos">
+            <button data-months="6" class="active">6 meses</button>
+            <button data-months="12">12 meses</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-alunos"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Forma de pagamento (mês atual)</div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-forma-pagamento"></canvas></div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Inadimplentes</div>
+        </div>
+        <div id="lista-inadimplentes"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Pagamentos recentes</div>
+        </div>
+        <div id="lista-pagamentos"></div>
+      </div>
+    </section>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = null; // nunca guardamos a senha no localStorage, só em memória
+  var senhaAtual = '';
+  var dadosCompletos = null;
+  var charts = {};
+
+  var gate = document.getElementById('gate');
+  var dashboard = document.getElementById('dashboard');
+  var loadError = document.getElementById('load-error');
+  var passwordInput = document.getElementById('password-input');
+  var passwordSubmit = document.getElementById('password-submit');
+  var gateError = document.getElementById('gate-error');
+
+  passwordSubmit.addEventListener('click', tentarEntrar);
+  passwordInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') tentarEntrar();
+  });
+
+  function tentarEntrar() {
+    var senha = passwordInput.value.trim();
+    if (!senha) return;
+    gateError.textContent = '';
+    passwordSubmit.disabled = true;
+    passwordSubmit.textContent = 'Entrando...';
+
+    fetch('/api/dashboard', {
+      headers: { 'x-page-password': senha }
+    })
+      .then(function (res) {
+        if (res.status === 401) throw new Error('SENHA_INCORRETA');
+        if (!res.ok) throw new Error('ERRO_SERVIDOR');
+        return res.json();
+      })
+      .then(function (dados) {
+        senhaAtual = senha;
+        dadosCompletos = dados;
+        gate.style.display = 'none';
+        dashboard.style.display = 'block';
+        renderizarTudo(dados);
+      })
+      .catch(function (err) {
+        passwordSubmit.disabled = false;
+        passwordSubmit.textContent = 'Entrar';
+        if (err.message === 'SENHA_INCORRETA') {
+          gateError.textContent = 'Senha incorreta. Tenta de novo.';
+        } else {
+          gateError.textContent = 'Não consegui buscar os dados. Tenta de novo em instantes.';
+        }
+      });
+  }
+
+  function formatarMoeda(valor) {
+    var n = Number(valor || 0);
+    return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  }
+
+  function formatarMes(mesStr) {
+    var partes = mesStr.split('-');
+    var nomes = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+    return nomes[parseInt(partes[1], 10) - 1] + '/' + partes[0].slice(2);
+  }
+
+  function calcularDelta(atual, anterior) {
+    if (!anterior || anterior === 0) return { texto: '—', classe: 'flat' };
+    var pct = ((atual - anterior) / anterior) * 100;
+    var seta = pct > 0 ? '▲' : (pct < 0 ? '▼' : '—');
+    var classe = pct > 0 ? 'up' : (pct < 0 ? 'down' : 'flat');
+    return { texto: seta + ' ' + Math.abs(pct).toFixed(1) + '% vs. mês anterior', classe: classe };
+  }
+
+  function renderizarTudo(dados) {
+    document.getElementById('updated-at').textContent =
+      'Atualizado em ' + new Date().toLocaleString('pt-BR');
+
+    renderizarKPIs(dados);
+    renderizarFaturamento(dados, 6);
+    renderizarDistribuicao(dados);
+    renderizarAlunos(dados, 6);
+    renderizarFormaPagamento(dados);
+    renderizarListaInadimplentes(dados);
+    renderizarListaPagamentos(dados);
+  }
+
+  function renderizarKPIs(dados) {
+    var deltaFaturamento = calcularDelta(dados.faturamento_mes_atual, dados.faturamento_mes_anterior);
+
+    var kpis = [
+      {
+        label: 'Faturamento do mês',
+        valor: formatarMoeda(dados.faturamento_mes_atual),
+        delta: deltaFaturamento
+      },
+      {
+        label: 'Alunos ativos',
+        valor: String(dados.alunos_ativos ?? 0),
+        delta: null
+      },
+      {
+        label: 'Taxa de inadimplência',
+        valor: (dados.taxa_inadimplencia ?? 0) + '%',
+        delta: null,
+        alerta: (dados.taxa_inadimplencia ?? 0) > 15
+      },
+      {
+        label: 'Pendências abertas',
+        valor: String(dados.pendencias_abertas ?? 0),
+        delta: null
+      }
+    ];
+
+    var container = document.getElementById('kpis');
+    container.innerHTML = '';
+
+    kpis.forEach(function (k) {
+      var el = document.createElement('div');
+      el.className = 'kpi';
+      var deltaHtml = '';
+      if (k.delta) {
+        deltaHtml = '<div class="kpi-delta ' + k.delta.classe + '">' + k.delta.texto + '</div>';
+      }
+      var valorStyle = k.alerta ? ' style="color:var(--bad)"' : '';
+      el.innerHTML =
+        '<div class="kpi-label">' + k.label + '</div>' +
+        '<div class="kpi-value"' + valorStyle + '>' + k.valor + '</div>' +
+        deltaHtml;
+      container.appendChild(el);
+    });
+  }
+
+  function getFaturamentoFatiado(dados, meses) {
+    var todos = dados.faturamento_12_meses || [];
+    return todos.slice(Math.max(0, todos.length - meses));
+  }
+
+  function renderizarFaturamento(dados, meses) {
+    var fatia = getFaturamentoFatiado(dados, meses);
+    var ctx = document.getElementById('chart-faturamento').getContext('2d');
+
+    if (charts.faturamento) charts.faturamento.destroy();
+
+    charts.faturamento = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: fatia.map(function (m) { return formatarMes(m.mes); }),
+        datasets: [{
+          data: fatia.map(function (m) { return Number(m.valor); }),
+          backgroundColor: '#b4e33d',
+          borderRadius: 3,
+          maxBarThickness: 32
+        }]
+      },
+      options: baseChartOptions(function (v) { return formatarMoeda(v); })
+    });
+  }
+
+  function renderizarAlunos(dados, meses) {
+    var todos = dados.evolucao_alunos_12_meses || [];
+    var fatia = todos.slice(Math.max(0, todos.length - meses));
+    var ctx = document.getElementById('chart-alunos').getContext('2d');
+
+    if (charts.alunos) charts.alunos.destroy();
+
+    charts.alunos = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: fatia.map(function (m) { return formatarMes(m.mes); }),
+        datasets: [{
+          data: fatia.map(function (m) { return Number(m.ativos); }),
+          borderColor: '#4fb0c6',
+          backgroundColor: 'rgba(79,176,198,0.12)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 3,
+          pointBackgroundColor: '#4fb0c6'
+        }]
+      },
+      options: baseChartOptions(function (v) { return v; })
+    });
+  }
+
+  function baseChartOptions(formatY) {
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: '#8b969d', font: { family: 'Inter', size: 11 } }
+        },
+        y: {
+          grid: { color: '#2a353c' },
+          ticks: {
+            color: '#8b969d',
+            font: { family: 'Inter', size: 11 },
+            callback: function (v) { return formatY(v); }
+          }
+        }
+      }
+    };
+  }
+
+  function renderizarDistribuicao(dados) {
+    var d = dados.distribuicao_mes_atual || { pagos: 0, pendentes: 0, atrasados: 0 };
+    var ctx = document.getElementById('chart-distribuicao').getContext('2d');
+
+    if (charts.distribuicao) charts.distribuicao.destroy();
+
+    charts.distribuicao = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Pagos', 'Pendentes', 'Atrasados'],
+        datasets: [{
+          data: [d.pagos, d.pendentes, d.atrasados],
+          backgroundColor: ['#b4e33d', '#4fb0c6', '#e63946'],
+          borderColor: '#161f23',
+          borderWidth: 3
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '65%',
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { color: '#f2efea', font: { family: 'Inter', size: 12 }, padding: 16 }
+          }
+        }
+      }
+    });
+  }
+
+  function renderizarFormaPagamento(dados) {
+    var f = dados.forma_pagamento_mes_atual || { pix_automatico: 0, cartao: 0, dinheiro: 0 };
+    var ctx = document.getElementById('chart-forma-pagamento').getContext('2d');
+
+    if (charts.forma) charts.forma.destroy();
+
+    charts.forma = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: ['PIX automático', 'Cartão', 'Dinheiro'],
+        datasets: [{
+          data: [f.pix_automatico, f.cartao, f.dinheiro],
+          backgroundColor: ['#b4e33d', '#4fb0c6', '#f2efea'],
+          borderColor: '#161f23',
+          borderWidth: 3
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '65%',
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { color: '#f2efea', font: { family: 'Inter', size: 12 }, padding: 16 }
+          }
+        }
+      }
+    });
+  }
+
+  function renderizarListaInadimplentes(dados) {
+    var lista = dados.inadimplentes || [];
+    var container = document.getElementById('lista-inadimplentes');
+
+    if (lista.length === 0) {
+      container.innerHTML = '<div class="empty-state">Nenhum aluno inadimplente no momento. 🎉</div>';
+      return;
+    }
+
+    container.innerHTML = lista.map(function (a) {
+      return '<div class="list-row">' +
+        '<div><div class="list-name">' + escapeHtml(a.nome) + '</div>' +
+        '<div class="list-sub">' + a.dias_atraso + ' dias em atraso</div></div>' +
+        '<div class="list-value bad">' + formatarMoeda(a.valor) + '</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  function renderizarListaPagamentos(dados) {
+    var lista = dados.pagamentos_recentes || [];
+    var container = document.getElementById('lista-pagamentos');
+
+    if (lista.length === 0) {
+      container.innerHTML = '<div class="empty-state">Nenhum pagamento registrado ainda.</div>';
+      return;
+    }
+
+    var nomesForma = { pix_automatico: 'PIX automático', cartao: 'Cartão', dinheiro: 'Dinheiro' };
+
+    container.innerHTML = lista.map(function (p) {
+      var data = new Date(p.pago_em).toLocaleDateString('pt-BR');
+      var forma = nomesForma[p.forma_pagamento] || p.forma_pagamento || '—';
+      return '<div class="list-row">' +
+        '<div><div class="list-name">' + escapeHtml(p.nome) + '</div>' +
+        '<div class="list-sub">' + data + ' · ' + forma + '</div></div>' +
+        '<div class="list-value good">' + formatarMoeda(p.valor) + '</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  function escapeHtml(str) {
+    var div = document.createElement('div');
+    div.textContent = str == null ? '' : String(str);
+    return div.innerHTML;
+  }
+
+  // Toggles de 6/12 meses
+  document.querySelectorAll('.toggle').forEach(function (toggleEl) {
+    var tipo = toggleEl.getAttribute('data-toggle');
+    toggleEl.querySelectorAll('button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        toggleEl.querySelectorAll('button').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        var meses = parseInt(btn.getAttribute('data-months'), 10);
+        if (!dadosCompletos) return;
+        if (tipo === 'faturamento') renderizarFaturamento(dadosCompletos, meses);
+        if (tipo === 'alunos') renderizarAlunos(dadosCompletos, meses);
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
